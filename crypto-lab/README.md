@@ -1,0 +1,227 @@
+# crypto-lab
+
+A local, offline sandbox for learning how crypto tokens, wallets and **token scams**
+actually work. Built for a CS student, runs entirely on your machine.
+
+> **Testnet / educational only.** Nothing here is designed to be deployed to mainnet
+> or shown to another person as if it were real money. Every fake contract is a
+> labelled malware-style sample, like a virus sample in a security course.
+
+## Layout
+
+```
+crypto-lab/
+├── wallet/wallet-demo.mjs        # mnemonic -> derivation -> sign -> verify (offline)
+├── token/MyFunToken.sol          # honest ERC-20 to deploy on a testnet
+├── token/compile.mjs             # solc compile step
+├── token/deploy.mjs              # compile + deploy (Sepolia or local chain)
+├── token/send.mjs                # transfer tokens to any address
+└── scam-lab/
+    ├── contracts/Honeypot.sol    # deliberately malicious sample (do not deploy)
+    ├── contracts/PermissionTrapToken.sol  # TRON permission trap, as code
+    ├── permission-trap/reproduce.mjs      # watch the transfer fail, read the reason
+    └── detect.mjs                # static risk scanner: catches the sample
+```
+
+## Run it
+
+```bash
+cd crypto-lab
+npm install            # dependencies: ethers, solc
+npm run wallet         # wallet pipeline demo, no network
+npm run detect         # risk-scan the contracts
+npm run compile        # compile the token, no key, no network
+npm run deploy         # deploy the token to Sepolia (needs .env)
+npm run local:node     # start a local chain (terminal 1, keep it running)
+npm run local:deploy   # deploy to the local chain (terminal 2)
+```
+
+`npm run detect` scans `token/` and `scam-lab/contracts/`. Expect
+`Honeypot.sol` to score HIGH RISK and `MyFunToken.sol` to be flagged **MEDIUM**
+for its owner-only `mint` — that's the lesson: a "legit" token can still have
+deployer powers, and the scanner can't tell intent, only capability.
+
+## 1. Wallet demo — `wallet/wallet-demo.mjs`
+
+Shows the actual pipeline behind Trust Wallet / TokenPocket:
+
+```
+entropy → BIP-39 mnemonic → BIP-32/44 derivation → secp256k1 → address → sign
+```
+
+It prints a mnemonic, derives `m/44'/60'/0'/0/{0,1,2}`, restores the same wallet
+from the words, signs a message, verifies it, then shows a tampered message being
+rejected. **A wallet is a key manager, not a vault** — the coins live on chain.
+
+## 2. Your own token — `token/MyFunToken.sol`
+
+### Deploy to Sepolia with the script
+
+The script compiles the contract, checks the network, deploys it and prints the
+address. Testnet only: it refuses any chain that is not Sepolia.
+
+**Step 1 — install:**
+
+```bash
+cd crypto-lab
+npm install
+```
+
+**Step 2 — check the code compiles (no key, no network):**
+
+```bash
+node token/deploy.mjs --dry-run
+```
+
+**Step 3 — make a throwaway wallet and get free test ETH:**
+
+1. In MetaMask, make a **new account**. Do not use your main wallet.
+2. Open <https://sepoliafaucet.com> or the Alchemy Sepolia faucet, paste the new
+   address, and ask for test ETH. This ETH is fake and has no value.
+3. Get the private key: MetaMask → account menu → **Account details** →
+   **Show private key**. Copy it.
+4. Get a Sepolia RPC URL: use the free public one
+   `https://ethereum-sepolia-rpc.publicnode.com`, or make one at Alchemy.
+
+**Step 4 — put the two values in `crypto-lab/.env`:**
+
+```bash
+cp .env.example .env
+# then edit .env and fill in SEPOLIA_RPC_URL and PRIVATE_KEY
+```
+
+`.env` is already in `.gitignore`. Never commit it.
+
+**Step 5 — deploy:**
+
+```bash
+node token/deploy.mjs            # 1,000,000 FUN
+node token/deploy.mjs 5000000    # or a custom supply
+```
+
+You will see the tx hash, the contract address and an explorer link. Open the
+link, then in MetaMask (on Sepolia) choose **Import tokens** and paste the
+address. You will hold the full supply.
+
+**Step 6 — send some:** copy the address of a second account of yours, send
+100 FUN to it, and watch the balance change in both accounts.
+
+### Local chain — no faucet, no key
+
+A local chain is a test blockchain that runs on your computer. It has fake ETH in
+every account. Nothing leaves your machine and it works offline.
+
+**Terminal 1 — start the chain** (leave it running):
+
+```bash
+cd crypto-lab
+npx hardhat node
+```
+
+It prints 20 accounts, each with 10,000 fake ETH, on `http://127.0.0.1:8545`.
+The first two are:
+
+| Account | Address |
+|---|---|
+| #0 (deployer) | `0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266` |
+| #1 | `0x70997970C51812dc3A010C7d01b50e0d17dc79C8` |
+
+**Terminal 2 — deploy and send:**
+
+```bash
+cd crypto-lab
+node token/deploy.mjs --local
+node token/send.mjs --local 0x70997970C51812dc3A010C7d01b50e0d17dc79C8 1000
+node token/send.mjs --local 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC 250
+```
+
+The scripts print the balances before and after each transfer. The deploy
+script saves the contract address in `token/deployments/31337.json`, and
+`send.mjs` reads it, so you do not paste an address.
+
+To reset everything, stop the node with `Ctrl+C` and start it again. The chain
+starts empty. To keep your work, leave it running.
+
+Use `--token 0xYourContract` if you deployed from Remix instead.
+
+### Or deploy in the browser (no script)
+
+1. Open <https://remix.ethereum.org>, create the file, compile with 0.8.24.
+2. *Deploy & Run* → Environment **Injected Provider – MetaMask**, network Sepolia.
+3. Deploy with `initialSupply = 1000000`.
+
+Fully local alternative, no faucet: `anvil` (Foundry) or `npx hardhat node`, then
+deploy to `http://127.0.0.1:8545` with any of the prefunded dev accounts.
+
+Solana equivalent (devnet, also free):
+
+```bash
+solana config set --url devnet
+solana-keygen new && solana airdrop 2
+spl-token create-token
+spl-token create-account <MINT>
+spl-token mint <MINT> 1000000
+```
+
+## 3. The scams — `scam-lab/`
+
+Five patterns cover essentially every fake-crypto story you'll meet:
+
+| Pattern | Tell |
+|---|---|
+| **Honeypot** | You can buy, you cannot sell. `transfer` reverts or silently fails. |
+| **Impersonation token** | Named "Tether USD"/symbol "USDT" at a contract address that isn't the canonical one. |
+| **Unsolicited airdrop** | Tokens you never bought, often with a URL in the name. Interacting = signing an approval. |
+| **Permission trap (TRON)** | Real balance, but owner permission belongs to someone else. Tronscan → *Permissions*. |
+| **Rug pull** | Real pool, then liquidity removed, or owner mints and dumps. |
+
+`Honeypot.sol` contains working versions of five of these traps *as code you can
+read*, so you learn to recognise them in the wild. `detect.mjs` then catches them —
+writing the detector is the actual skill, and it's the résumé-worthy part.
+
+On-chain checks the scanner cannot do (use these on real tokens):
+
+- **Etherscan / Solscan** — verified source, mint authority, owner renouncement.
+- **Tronscan → Permissions** — who really controls the account.
+- **GoPlus Security** / **Token Sniffer** — automated honeypot simulation.
+- **RugCheck** (Solana) — mint/freeze authority, LP lock, holder concentration.
+- **DexScreener** — liquidity vs. your balance: can you actually exit?
+
+## 4. TRON permission trap — `scam-lab/permission-trap/`
+
+The TRON scam you saw: a wallet with a real balance that nobody can spend,
+because another key holds the **owner permission**. This script rebuilds it on
+the local chain so you can watch it fail and read the revert reason.
+
+```bash
+# terminal 1
+cd crypto-lab
+npx hardhat node
+
+# terminal 2
+cd crypto-lab
+node scam-lab/permission-trap/reproduce.mjs
+```
+
+The script does seven steps: deploy, credit the victim, hand the owner
+permission to the scammer, attempt a transfer (it reverts), attempt it again as
+a real transaction, top up gas (still reverts), then let the scammer drain it.
+
+You will see:
+
+```
+TRANSFER FAILED — REVERT REASON
+PERMISSION_DENIED: owner permission for this account is held by 0xf39F…2266
+- your key cannot sign for it
+```
+
+That sentence is the whole scam. The balance is real. The permission is not
+yours. Adding gas cannot change it.
+
+## Rules of the lab
+
+1. Testnet and local chains only. No mainnet deployments.
+2. Never deploy `Honeypot.sol` anywhere.
+3. Never send a "wallet" or a balance screenshot to someone as if it were real.
+   That's not a prank, it's fraud — and the tooling you'd download for it is malware.
+4. Your mnemonic is the wallet. Nothing here stores keys; don't commit any.

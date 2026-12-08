@@ -1,0 +1,13 @@
+node_modules/
+.env
+*.log
+
+# Hardhat
+artifacts/
+cache/
+
+# Local chain deployments are regenerated on each run
+token/deployments/
+
+# Test output
+trap-run.txt

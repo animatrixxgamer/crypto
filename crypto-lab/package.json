@@ -1,0 +1,25 @@
+{
+  "name": "crypto-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline sandbox: testnet token, deterministic wallet demo, and a scam/honeypot detector. Educational only.",
+  "scripts": {
+    "wallet": "node wallet/wallet-demo.mjs",
+    "detect": "node scam-lab/detect.mjs",
+    "compile": "node token/deploy.mjs --dry-run",
+    "deploy": "node token/deploy.mjs",
+    "local:node": "hardhat node",
+    "local:deploy": "node token/deploy.mjs --local",
+    "send": "node token/send.mjs",
+    "trap": "node scam-lab/permission-trap/reproduce.mjs",
+    "test": "node wallet/wallet-demo.mjs && node scam-lab/detect.mjs && node token/deploy.mjs --dry-run"
+  },
+  "dependencies": {
+    "ethers": "^6.13.4",
+    "solc": "^0.8.28"
+  },
+  "devDependencies": {
+    "hardhat": "^2.22.17"
+  }
+}
