@@ -34,6 +34,7 @@ npm run compile        # compile the token, no key, no network
 npm run deploy         # deploy the token to Sepolia (needs .env)
 npm run local:node     # start a local chain (terminal 1, keep it running)
 npm run local:deploy   # deploy to the local chain (terminal 2)
+npm run trap           # permission-trap demo (needs the local chain)
 ```
 
 `npm run detect` scans `token/` and `scam-lab/contracts/`. Expect
