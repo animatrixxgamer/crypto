@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-/// @title PermissionTrapToken — LOCAL CHAIN ONLY — TEST FIXTURE
+/// @title PermissionTrapToken — LOCAL CHAIN AND TESTNETS ONLY — TEST FIXTURE
 /// @notice Models the TRON "permission trap" (the Free Recovery Phrase scam) on
 ///         an EVM chain, so the failure and the revert reason can be read.
 ///
@@ -13,7 +13,7 @@ pragma solidity ^0.8.24;
 ///         This contract copies that model: a balance is credited to an
 ///         address, and a separate `ownerPermission` key controls spending.
 ///
-///         Do NOT deploy this anywhere except a local chain.
+///         Do NOT deploy this on a mainnet. The demo script refuses mainnets.
 contract PermissionTrapToken {
     string public name = "Tether USD (SAMPLE)";
     string public symbol = "USDT";

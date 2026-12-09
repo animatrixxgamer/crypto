@@ -19,7 +19,7 @@ crypto-lab/
 └── scam-lab/
     ├── contracts/Honeypot.sol    # deliberately malicious sample (do not deploy)
     ├── contracts/PermissionTrapToken.sol  # TRON permission trap, as code
-    ├── permission-trap/reproduce.mjs      # watch the transfer fail, read the reason
+    ├── permission-trap/reproduce.mjs      # trap demo on any EVM chain (local or testnet)
     ├── detect.mjs                # risk scanner: source mode + address mode
     └── address-scan.mjs          # address mode: on-chain + GoPlus + DexScreener
 ```
@@ -256,11 +256,30 @@ On-chain checks the scanner cannot do (use these on real tokens):
 - **RugCheck** (Solana) — mint/freeze authority, LP lock, holder concentration.
 - **DexScreener** — liquidity vs. your balance: can you actually exit?
 
-## 4. TRON permission trap — `scam-lab/permission-trap/`
+## 4. Permission trap — `scam-lab/permission-trap/`
 
-The TRON scam you saw: a wallet with a real balance that nobody can spend,
-because another key holds the **owner permission**. This script rebuilds it on
-the local chain so you can watch it fail and read the revert reason.
+The scam you saw: a wallet with a real balance that nobody can spend, because
+another key holds the **owner permission**. This script rebuilds it so you can
+watch it fail and read the revert reason. It runs on the local chain and on any
+EVM testnet.
+
+**Why the trap is not TRON-only.** On TRON, an account has permissions, and
+`AccountPermissionUpdate` can give the owner permission to another key. EVM
+chains have no account permissions. But the same theft exists there: a token
+whose owner can move any holder's balance, or an approval you signed. The
+sample contract copies the TRON power on EVM, so the lesson works everywhere.
+
+| Chain | Command |
+|---|---|
+| Local (no key, no faucet) | `node scam-lab/permission-trap/reproduce.mjs` |
+| Sepolia | `node scam-lab/permission-trap/reproduce.mjs --chain sepolia` |
+| BNB testnet | `... --chain bsc-testnet` |
+| Polygon Amoy | `... --chain polygon-amoy` |
+| Arbitrum Sepolia | `... --chain arbitrum-sepolia` |
+| Base Sepolia | `... --chain base-sepolia` |
+| OP Sepolia | `... --chain optimism-sepolia` |
+
+Local run:
 
 ```bash
 # terminal 1
@@ -270,6 +289,15 @@ npx hardhat node
 # terminal 2
 cd crypto-lab
 node scam-lab/permission-trap/reproduce.mjs
+```
+
+Testnet run needs a throwaway key with free test gas. Put it in `.env` as
+`PRIVATE_KEY`, or pass `--key 0x…`. The script prints the faucet link if the
+account is empty. It refuses mainnets by name and by chain id.
+
+```bash
+node scam-lab/permission-trap/reproduce.mjs --chain sepolia
+node scam-lab/permission-trap/reproduce.mjs --chain bsc-testnet --rpc https://my-node
 ```
 
 The script does seven steps: deploy, credit the victim, hand the owner
@@ -282,10 +310,25 @@ You will see:
 TRANSFER FAILED — REVERT REASON
 PERMISSION_DENIED: owner permission for this account is held by 0xf39F…2266
 - your key cannot sign for it
+
+tx status: 0  (0 = failed)
+gas used : 40912
+3028.373022 USDT still sits there.
 ```
 
 That sentence is the whole scam. The balance is real. The permission is not
 yours. Adding gas cannot change it.
+
+### Showing it to a teacher
+
+1. Start the local node, then run the demo. It takes about 10 seconds.
+2. Point at the revert reason: the victim's key is not the owner key.
+3. Point at step 5: 1 test ETH arrived, and the transfer still failed.
+4. Point at step 7: the permission holder moved the full balance.
+5. Then run the address scanner on a real token to show the same idea on live
+data: `node scam-lab/detect.mjs --address 0xdAC17F958D2ee523a2206206994597C13D831ec7`.
+
+All of it is testnet or local. No real money is involved at any step.
 
 ## Rules of the lab
 
