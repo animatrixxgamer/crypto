@@ -343,6 +343,96 @@ data: `node scam-lab/detect.mjs --address 0xdAC17F958D2ee523a2206206994597C13D83
 
 All of it is testnet or local. No real money is involved at any step.
 
+## 5. Questions beginners ask
+
+### MetaMask or Remix? Do I need both?
+
+They do different jobs. You do not need both to start.
+
+| Tool | What it is | What it does | Cost |
+|---|---|---|---|
+| **Remix** | A code editor that runs in your browser | Write, compile and deploy a contract. It can make a temporary wallet for you. | Free |
+| **MetaMask** | A wallet, as a browser extension or phone app | Holds your key and signs transactions. Shows your tokens and balances. | Free |
+
+Use **Remix alone** to learn and deploy your first token. It makes a throwaway
+wallet in the browser, so no install is needed.
+
+Use **MetaMask** when you want a wallet that keeps its key between sessions and
+talks to websites. The scripts in this lab use a private key from `.env`. That
+is the same idea as MetaMask, without the app.
+
+Both are free. You never pay to install them. You only pay **gas** on a real
+chain; on a testnet the gas is free test money.
+
+Which one for what:
+
+1. First token, in the browser: Remix. See section 2.
+2. Repeatable deploy from a script: this lab, or MetaMask + a deploy site.
+3. Holding and sending tokens like a normal user: MetaMask.
+4. Learning what a key is: `npm run wallet`, then read the output.
+
+### Testnet vs real blockchain
+
+| | Testnet (Sepolia, BNB testnet) | Real chain (mainnet) |
+|---|---|---|
+| Money | Free test coins from a faucet | Real money |
+| Value | None | Real |
+| Who can see it | Anyone | Anyone |
+| Cost of a mistake | Nothing | You lose the money |
+| Explorer | sepolia.etherscan.io | etherscan.io |
+| Use for | Learning, testing, demos | Real users and real value |
+
+The code is the same. The network is different. A token you deploy on Sepolia is
+not on Ethereum mainnet, and nobody can sell it for money.
+
+The **local chain** in this lab is a third case. It runs on your computer, has
+no internet, and starts empty every time. It is the safest place to test.
+
+### What is "crypto flashing"?
+
+"Flashing" is a claim that a tool can put a fake balance in a wallet, or send a
+fake transaction that looks real for a short time. People sell this as a
+"software" or a "license".
+
+It is not a feature of any blockchain. It is a scam with two common forms:
+
+1. **A fake screen.** A modified app or a screenshot shows a big balance. The
+   chain has no such balance. The tool is malware, and it usually steals the
+   seed phrase you type into it.
+2. **A stuck transaction.** A transaction is broadcast but never confirmed, so
+   one wallet shows it as pending. It never becomes real money, and it can be
+   replaced or dropped.
+
+There is no way to make a real chain show a balance that does not exist. Every
+node checks the same rules. A balance is the result of transactions that other
+computers verified.
+
+What this lab does instead is honest: a **labelled local simulation**. The token
+name says SAMPLE, the chain is your own, and the README says it is fake. That is
+fine for a lesson. Sending it to someone as if it were real is fraud.
+
+### What does cryptography entail?
+
+Cryptography is the maths and rules that keep secrets and prove facts. In this
+lab you meet five parts:
+
+| Part | What it does | Where you see it |
+|---|---|---|
+| **Random numbers** | Make keys that nobody can guess | `wallet/wallet-demo.mjs` makes a wallet |
+| **Hashing** | Turn data into a short fixed fingerprint, one way only | Addresses and tx hashes |
+| **Keys** | A private key signs; a public key checks | `PrivateKey`, `PRIVATE_KEY` in `.env` |
+| **Digital signatures** | Prove you approved a message, without sharing the key | The wallet demo signs and verifies |
+| **Encryption** | Hide data so only the key holder can read it | Not used here; wallets do not encrypt coins |
+
+Two rules follow from this:
+
+1. The private key **is** the money. If someone has it, they can sign.
+2. A signature proves approval. Check what you sign, because a signature can give
+   away a token allowance.
+
+A hash is not encryption. You cannot turn a hash back into the data. A signature
+is not encryption either. It proves a fact; it does not hide one.
+
 ## Rules of the lab
 
 1. Testnet and local chains only. No mainnet deployments.
