@@ -37,6 +37,7 @@ npm run deploy         # deploy the token to Sepolia (needs .env)
 npm run local:node     # start a local chain (terminal 1, keep it running)
 npm run local:deploy   # deploy to the local chain (terminal 2)
 npm run trap           # permission-trap demo (needs the local chain)
+npm run honeypot       # honeypot demo (needs the local chain)
 ```
 
 ## 2b. Address mode — score a token with no source code
@@ -318,6 +319,18 @@ gas used : 40912
 
 That sentence is the whole scam. The balance is real. The permission is not
 yours. Adding gas cannot change it.
+
+### 4b. Honeypot — `scam-lab/honeypot/reproduce.mjs`
+
+Run this with the local node: `npm run honeypot`.
+
+It shows the other common trap. The victim buys 500, then cannot sell:
+`transfer()` returns `false`, the transaction status is `1`, and the balance
+stays at 500. No error appears, so a wallet shows the swap as done. The demo
+then shows the sell cap (`max tx`), the owner freeze (`blacklisted`), and minting
+1,000,000 new tokens.
+
+Only the local chain is allowed. The script refuses any other network.
 
 ### Showing it to a teacher
 
