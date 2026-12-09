@@ -5,6 +5,9 @@
  * Usage:
  *   node scam-lab/detect.mjs                  # scan the bundled samples + token/
  *   node scam-lab/detect.mjs path/to/File.sol # scan a specific file
+ *   node scam-lab/detect.mjs --address 0x... [--chain ethereum] [--rpc URL]
+ *                                             # scan a live token, no source needed
+ *   node scam-lab/detect.mjs --address 0x... --json   # machine-readable output
  *
  * This is a linter, not an oracle. It reads source text and flags the code
  * patterns that show up in honeypots, rug pulls and impersonation tokens.
@@ -12,6 +15,47 @@
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, basename, extname } from "node:path";
+
+// --- Address mode: score a live token from on-chain + API data ------------
+const argv = process.argv.slice(2);
+const flag = (name) => {
+  const i = argv.findIndex((a) => a === name);
+  if (i === -1) return undefined;
+  const v = argv[i + 1];
+  return v && !v.startsWith("--") ? v : undefined;
+};
+
+if (argv.includes("--help") || argv.includes("-h")) {
+  console.log(`
+  crypto-lab · token risk scanner
+
+  Source mode:
+    node scam-lab/detect.mjs                    scan token/ and scam-lab/contracts/
+    node scam-lab/detect.mjs path/File.sol      scan one file
+
+  Address mode (no source code needed):
+    node scam-lab/detect.mjs --address 0xTOKEN [--chain ethereum] [--rpc URL] [--json]
+
+  Chains: ethereum (default), bsc, polygon, arbitrum, base, optimism, avalanche, local
+  Exit codes: 0 = not high risk, 2 = high risk, 1 = bad input
+`);
+  process.exit(0);
+}
+
+if (argv.includes("--address") || argv.includes("-a")) {
+  const addr = flag("--address") ?? flag("-a");
+  if (!addr) {
+    console.error("Usage: node scam-lab/detect.mjs --address 0xTOKEN [--chain ethereum] [--rpc URL]");
+    process.exit(1);
+  }
+  const { runAddressScan } = await import("./address-scan.mjs");
+  const code = await runAddressScan(addr, {
+    chain: flag("--chain"),
+    rpc: flag("--rpc"),
+    json: argv.includes("--json"),
+  });
+  process.exit(code);
+}
 
 // --- Canonical contracts, for the impersonation check ---------------------
 const REAL_TOKENS = {

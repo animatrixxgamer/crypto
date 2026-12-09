@@ -20,7 +20,8 @@ crypto-lab/
     ├── contracts/Honeypot.sol    # deliberately malicious sample (do not deploy)
     ├── contracts/PermissionTrapToken.sol  # TRON permission trap, as code
     ├── permission-trap/reproduce.mjs      # watch the transfer fail, read the reason
-    └── detect.mjs                # static risk scanner: catches the sample
+    ├── detect.mjs                # risk scanner: source mode + address mode
+    └── address-scan.mjs          # address mode: on-chain + GoPlus + DexScreener
 ```
 
 ## Run it
@@ -29,13 +30,80 @@ crypto-lab/
 cd crypto-lab
 npm install            # dependencies: ethers, solc
 npm run wallet         # wallet pipeline demo, no network
-npm run detect         # risk-scan the contracts
+npm run detect         # risk-scan the contracts (reads source)
+npm run detect:addr -- 0xTOKEN --chain ethereum   # score a live token (no source)
 npm run compile        # compile the token, no key, no network
 npm run deploy         # deploy the token to Sepolia (needs .env)
 npm run local:node     # start a local chain (terminal 1, keep it running)
 npm run local:deploy   # deploy to the local chain (terminal 2)
 npm run trap           # permission-trap demo (needs the local chain)
 ```
+
+## 2b. Address mode — score a token with no source code
+
+You often have an address and nothing else. This mode reads three sources and
+scores the token:
+
+| Source | What it gives |
+|---|---|
+| The chain (RPC) | Is it a contract, name, symbol, supply, owner address |
+| GoPlus Security API | Honeypot test, taxes, owner powers (mint, blacklist, pause, proxy) |
+| DexScreener API | Liquidity, 24h volume, price, pair age |
+
+Usage:
+
+```bash
+cd crypto-lab
+node scam-lab/detect.mjs --address 0xTOKEN
+node scam-lab/detect.mjs --address 0xTOKEN --chain bsc
+node scam-lab/detect.mjs --address 0xTOKEN --chain ethereum --json
+```
+
+With npm, add `--` before the flags:
+
+```bash
+npm run detect:addr -- 0xdAC17F958D2ee523a2206206994597C13D831ec7 --chain ethereum
+```
+
+Chains: `ethereum` (default), `bsc`, `polygon`, `arbitrum`, `base`, `optimism`,
+`avalanche`, `local`. Use `--rpc URL` to point at your own node.
+
+What it checks:
+
+- **Not a contract** — no code at the address, so it is not a token.
+- **Honeypot** — GoPlus tries a buy and a sell; a failed sell is the red flag.
+- **Owner powers** — set balance, blacklist, pause, mint, take back ownership,
+  upgradeable proxy.
+- **Taxes** — buy and sell tax. 30% or more on sell is a high-risk finding.
+- **Impersonation** — symbol `USDT`/`USDC`/`BTC` at a non-canonical address.
+- **Liquidity** — very small liquidity means you cannot exit at a fair price.
+- **Holder concentration** — one holder with 50% or more of supply.
+- **Pair age** — a pair less than 3 days old is a common rug pull.
+
+Exit code: `0` = not high risk, `2` = high risk, `1` = bad input. `--json`
+prints the same data as JSON, so you can call it from another script.
+
+Example output (real USDT on Ethereum):
+
+```
+  CONTRACT (from the chain)
+    name        Tether USD
+    symbol      USDT
+    supply      80,281,603,379.93
+    owner       0xC6CDE…A828
+
+  FINDINGS  —  score 100/100  HIGH RISK
+    HIGH   OWNER-SET-BALANCE
+    HIGH   BLACKLIST
+    MEDIUM MINTABLE
+```
+
+That is correct behaviour for USDT, not a bug: Tether really can freeze and
+change balances. The score measures **power the owner holds**, not intent. A
+score of 0 only means the public data shows no known-bad signal.
+
+If an API is down or rate-limits you, the report lists it under
+`COULD NOT CHECK` and still shows the parts that worked.
 
 `npm run detect` scans `token/` and `scam-lab/contracts/`. Expect
 `Honeypot.sol` to score HIGH RISK and `MyFunToken.sol` to be flagged **MEDIUM**
