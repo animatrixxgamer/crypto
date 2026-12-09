@@ -59,6 +59,7 @@ contract Honeypot {
 
     // Trap 4: owner can freeze anyone, any time.
     function blacklist(address who) external {
+        require(msg.sender == owner, "only owner");
         isBlacklisted[who] = true;
     }
 

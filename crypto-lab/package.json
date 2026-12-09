@@ -14,6 +14,7 @@
     "local:deploy": "node token/deploy.mjs --local",
     "send": "node token/send.mjs",
     "trap": "node scam-lab/permission-trap/reproduce.mjs",
+    "honeypot": "node scam-lab/honeypot/reproduce.mjs",
     "test": "node wallet/wallet-demo.mjs && node scam-lab/detect.mjs && node token/deploy.mjs --dry-run"
   },
   "dependencies": {
