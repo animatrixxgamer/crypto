@@ -141,7 +141,8 @@ Run every command from `crypto-lab/`.
 |---|---|---|
 | `npm run wallet` | Shows mnemonic, key, address, sign and verify | Nothing |
 | `npm run compile` | Compiles `MyFunToken.sol` | Nothing |
-| `npm test` | Wallet + source scan + compile check + scanner scores | Nothing |
+| `npm test` | Wallet + source scan + compile check + scanner scores + contract tests | Nothing |
+| `npm run test:contracts` | Hardhat tests for MyFunToken and the three sample contracts | Nothing |
 | `npm run detect` | Scans the sample contracts and `token/` | Nothing |
 | `npm run detect:addr -- 0xTOKEN` | Scores a live token by address | Internet |
 | `npm run deploy` | Deploys FUN to Sepolia | `.env`, test ETH |
@@ -831,6 +832,14 @@ npm test
 2. `scam-lab/detect.mjs` in source mode
 3. `token/deploy.mjs --dry-run`
 4. `scam-lab/detect.test.mjs` — the scanner scores
+5. `npx hardhat test` — contract tests for MyFunToken and the three sample
+   contracts
+
+To run only the contract tests:
+
+```bash
+npm run test:contracts
+```
 
 To run only the scanner scores:
 

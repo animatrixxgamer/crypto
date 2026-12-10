@@ -20,7 +20,8 @@
     "vanish:admin": "node scam-lab/vanish/admin.mjs",
     "demo": "node scripts/demo.mjs",
     "test:detect": "node --test scam-lab/detect.test.mjs",
-    "test": "node wallet/wallet-demo.mjs && node scam-lab/detect.mjs && node token/deploy.mjs --dry-run && npm run test:detect"
+    "test:contracts": "npx hardhat test",
+    "test": "node wallet/wallet-demo.mjs && node scam-lab/detect.mjs && node token/deploy.mjs --dry-run && npm run test:detect && npm run test:contracts"
   },
   "dependencies": {
     "ethers": "^6.13.4",

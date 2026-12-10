@@ -49,6 +49,9 @@ jobs:
       - name: Check the scanner scores
         run: npm run test:detect
 
+      - name: Check the contract tests
+        run: npm run test:contracts
+
       - name: Run the one-command demo
         run: npm run demo
 
