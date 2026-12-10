@@ -64,6 +64,7 @@ internet after install. It starts its own local node and stops it at the end.
 | Permission trap | `npm run trap` | Local node |
 | Honeypot | `npm run honeypot` | Local node |
 | Flash and vanish | `npm run vanish` | Local node |
+| Vanish admin panel (set the timer) | `npm run vanish:admin` | Local node |
 | Both scam demos | `npm run demo` | Nothing |
 | Test suite | `npm test` | Nothing |
 

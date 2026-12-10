@@ -97,6 +97,18 @@ const RULES = [
     why: "A separate key can sign for an account. The balance is visible but the holder cannot move it (TRON permission trap).",
   },
   {
+    id: "OWNER-SET-BALANCE",
+    severity: "HIGH",
+    re: /msg\.sender\s*==\s*owner(?:(?!\bfunction\b)[\s\S]){0,400}?balanceOf\s*\[\s*[^\]]+\s*\]\s*(?:\+|-)?=\s*[^=]/g,
+    why: "An owner check and a balance write sit in the same function. The owner can write a balance the holder never bought (owner-set-balance).",
+  },
+  {
+    id: "OWNER-BURN",
+    severity: "HIGH",
+    re: /balanceOf\s*\[\s*(?!msg\.sender\b)[^\]]*\]\s*=\s*0\s*;/g,
+    why: "The contract can set another holder's balance to zero. The owner can erase a balance without the holder's signature (burn-from-anyone).",
+  },
+  {
     id: "SELFDESTRUCT",
     severity: "HIGH",
     re: /selfdestruct\s*\(/g,

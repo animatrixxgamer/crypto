@@ -19,20 +19,12 @@
  * The lesson: a token balance is a number in a contract. If the contract owner
  * can write that number, the number is not your money. Check the contract, not
  * the screen.
+ *
+ * To change the timer by hand, use the local admin panel:
+ *   npm run vanish:admin
  */
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
-import solc from "solc";
 import { ethers } from "ethers";
-
-const HERE = dirname(fileURLToPath(import.meta.url));
-const RPC = process.env.LOCAL_RPC_URL ?? "http://127.0.0.1:8545";
-const LOCAL_CHAIN = 31337n;
-
-// Public Hardhat account #0. Fake ETH only. Never put a real key here.
-const OWNER_KEY =
-  "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
+import { RPC, OWNER_KEY, compile, fmt, connectLocal } from "./lib.mjs";
 
 const log = (s = "") => console.log(s);
 const rule = () => log("─".repeat(72));
@@ -42,32 +34,6 @@ function arg(name, fallback = null) {
   const i = process.argv.indexOf(`--${name}`);
   return i !== -1 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
 }
-
-function compile() {
-  const source = readFileSync(
-    join(HERE, "..", "contracts", "VanishingToken.sol"),
-    "utf8"
-  );
-  const input = {
-    language: "Solidity",
-    sources: { "VanishingToken.sol": { content: source } },
-    settings: {
-      optimizer: { enabled: true, runs: 200 },
-      outputSelection: { "*": { "*": ["abi", "evm.bytecode.object"] } },
-    },
-  };
-  const out = JSON.parse(solc.compile(JSON.stringify(input)));
-  for (const e of out.errors ?? []) {
-    if (e.severity === "error") {
-      console.error(e.formattedMessage);
-      throw new Error("compile failed");
-    }
-  }
-  const c = out.contracts["VanishingToken.sol"]["VanishingToken"];
-  return { abi: c.abi, bytecode: "0x" + c.evm.bytecode.object };
-}
-
-const fmt = (v) => ethers.formatUnits(v, 18);
 
 // --- run ------------------------------------------------------------------
 log("");
@@ -89,18 +55,11 @@ if (!Number.isFinite(waitMs) || waitMs < 0) {
   process.exit(1);
 }
 
-const provider = new ethers.JsonRpcProvider(RPC);
-let net;
+let provider;
 try {
-  net = await provider.getNetwork();
-} catch {
-  console.error(`\nFAILED — no chain at ${RPC}. Start one:  npm run local:node`);
-  process.exit(1);
-}
-if (net.chainId !== LOCAL_CHAIN) {
-  console.error(
-    `\nREFUSED — chain id ${net.chainId}. This sample runs on the local chain only (31337).`
-  );
+  provider = await connectLocal();
+} catch (e) {
+  console.error(`\nFAILED — ${e.message}. Start one:  npm run local:node`);
   process.exit(1);
 }
 
@@ -146,7 +105,7 @@ log("  1. A wallet balance is a number in a contract, not coins in a wallet.");
 log("  2. If the owner can write that number, the balance is not yours.");
 log("  3. No real money moved here. The token has no market and no value.");
 log("  4. On a real chain, the same power is called owner-set-balance or");
-log("     burn-from-anyone. detect.mjs reports it as a HIGH risk finding.");
+log("     burn-from-anyone. detect.mjs gives it two HIGH findings, 60/100.");
 log("  5. Before you trust a balance: check the token address, then the owner");
 log("     powers, then try to sell a small amount.");
 log("");

@@ -35,6 +35,8 @@ crypto-lab/
 ├── scam-lab/permission-trap/reproduce.mjs
 ├── scam-lab/honeypot/reproduce.mjs
 ├── scam-lab/vanish/reproduce.mjs        # the "flash and vanish" demo
+├── scam-lab/vanish/admin.mjs            # local panel; you set the vanish timer
+├── scam-lab/vanish/lib.mjs              # shared compile step and chain check
 ├── scam-lab/detect.mjs                 # source scanner + address scanner entry
 ├── scam-lab/address-scan.mjs           # on-chain + API address scanner
 ├── scripts/demo.mjs                    # one command for both scam demos
@@ -146,6 +148,7 @@ Run every command from `crypto-lab/`.
 | `npm run trap` | Runs the permission trap on the local chain | Local node |
 | `npm run honeypot` | Runs the honeypot on the local chain | Local node |
 | `npm run vanish` | Shows a balance appear, then vanish, on the local chain | Local node |
+| `npm run vanish:admin` | Opens a local panel where you set the vanish timer | Local node |
 | `npm run demo` | Starts a node, runs both scam demos, stops the node | Nothing |
 
 For npm scripts, put `--` before flags that belong to the script:
@@ -387,6 +390,8 @@ The scanner reads Solidity source text and looks for known dangerous patterns:
 - blacklist and whitelist powers
 - owner-only mint with no cap
 - permission override
+- owner-set-balance: an owner check and a balance write in the same function
+- burn-from-anyone: a holder's balance is set to zero
 - `selfdestruct`
 - `delegatecall`
 - transfer caps
@@ -399,6 +404,7 @@ Expected result for the bundled files:
 |---|---|---|
 | `Honeypot.sol` | 100/100 | HIGH RISK |
 | `PermissionTrapToken.sol` | 90/100 | HIGH RISK |
+| `VanishingToken.sol` | 60/100 | HIGH RISK |
 | `MyFunToken.sol` | 30/100 | SUSPICIOUS |
 
 `MyFunToken.sol` gets a HIGH finding for its owner-only `mint`. That is the
@@ -715,6 +721,31 @@ Useful flags:
 | `--to 0x...` | Target address. Default is a random address. |
 | `--wait 5` | Seconds to show the balance. Default `10`. |
 
+#### Admin panel (you set the timer)
+
+The script uses one fixed wait. The panel lets you set the time by hand and
+watch the countdown. It also has a **Vanish now** button.
+
+```bash
+cd crypto-lab
+npm run local:node      # terminal 1
+npm run vanish:admin    # terminal 2
+```
+
+Open <http://127.0.0.1:8787>.
+
+1. Type the target address, or leave it empty for a random address.
+2. Set the time in seconds, minutes, hours or days. The maximum is 20 days.
+3. Click **Deploy token and flash**.
+4. Import the token address in the wallet.
+5. The balance goes to zero when the timer ends. Or click **Vanish now**.
+
+The timer runs inside the panel. Keep the panel and the local node open. If you
+close them, the balance stays on the local chain until you restart the node.
+
+The panel listens on your own machine only (`127.0.0.1`). It refuses any chain
+that is not `31337`. Nothing is real money.
+
 How to see it on your phone:
 
 1. Start the local node with `npm run local:node`. Keep the terminal open.
@@ -744,7 +775,9 @@ chain except the local chain.
 5. Point at the honeypot step 5: status `1`, but the balance did not move.
 6. Run `npm run vanish` and point out that the owner, not the holder, writes
    and removes the balance.
-7. Then run the address scanner on a real token:
+7. Open `npm run vanish:admin` and show that the timer and the erase are two
+   clicks, not a real balance.
+8. Then run the address scanner on a real token:
    `node scam-lab/detect.mjs --address 0xdAC17F958D2ee523a2206206994597C13D831ec7`
 
 All of it is testnet or local. No real money is involved.
