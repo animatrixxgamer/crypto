@@ -31,8 +31,10 @@ crypto-lab/
 ├── token/send.mjs                      # send FUN tokens
 ├── scam-lab/contracts/Honeypot.sol     # malicious sample, read only
 ├── scam-lab/contracts/PermissionTrapToken.sol
+├── scam-lab/contracts/VanishingToken.sol  # owner writes and removes a balance
 ├── scam-lab/permission-trap/reproduce.mjs
 ├── scam-lab/honeypot/reproduce.mjs
+├── scam-lab/vanish/reproduce.mjs        # the "flash and vanish" demo
 ├── scam-lab/detect.mjs                 # source scanner + address scanner entry
 ├── scam-lab/address-scan.mjs           # on-chain + API address scanner
 ├── scripts/demo.mjs                    # one command for both scam demos
@@ -143,6 +145,7 @@ Run every command from `crypto-lab/`.
 | `npm run send -- 0xTO 100` | Sends FUN on Sepolia | `.env`, deployment file |
 | `npm run trap` | Runs the permission trap on the local chain | Local node |
 | `npm run honeypot` | Runs the honeypot on the local chain | Local node |
+| `npm run vanish` | Shows a balance appear, then vanish, on the local chain | Local node |
 | `npm run demo` | Starts a node, runs both scam demos, stops the node | Nothing |
 
 For npm scripts, put `--` before flags that belong to the script:
@@ -677,7 +680,61 @@ The demo shows:
 The script refuses every network except the local chain, because
 `Honeypot.sol` is a sample and must not go on a public network.
 
-### 6.4 What to show the teacher
+### 6.4 Flash and vanish
+
+This demo shows the mechanism behind "crypto flashing" with real code: a
+balance appears, you look at it, then it goes away. It runs on the local chain
+only. It needs no faucet and no real money.
+
+```bash
+cd crypto-lab
+npm run local:node      # terminal 1
+npm run vanish          # terminal 2
+```
+
+To watch your own phone, pass its address and import the token there:
+
+```bash
+node scam-lab/vanish/reproduce.mjs --to 0xYourPhoneAddress
+```
+
+The script:
+
+1. Deploys `VanishingToken` with symbol `FUN`.
+2. Writes 3,000 FUN to the target address. No ETH moves. The wallet shows 3,000.
+3. Waits 10 seconds, so you can look at the screen.
+4. Sets that balance back to zero. The holder signs nothing.
+
+That is the whole illusion. The token owner can write and erase the balance.
+The holder cannot stop it. So the balance is a number in a contract, not money.
+
+Useful flags:
+
+| Flag | Meaning |
+|---|---|
+| `--to 0x...` | Target address. Default is a random address. |
+| `--wait 5` | Seconds to show the balance. Default `10`. |
+
+How to see it on your phone:
+
+1. Start the local node with `npm run local:node`. Keep the terminal open.
+2. Add a network in MetaMask with your computer's LAN IP, for example
+   `http://192.168.1.50:8545`, and chain id `31337`. Both devices must be on the
+   same Wi-Fi.
+3. Import local account #1 into MetaMask. Its key is printed by the node.
+4. Import the token address that the script prints.
+5. Run the script with `--to` and your phone address.
+
+If the phone cannot reach the node, run the demo with no `--to`. It still shows
+both steps on the chain, with a random address.
+
+This is a labelled lesson, not a trick on a person. Tell anyone who watches that
+it is a local demo. Show it to a person as real money and it is fraud.
+
+`Honeypot.sol` and `VanishingToken.sol` are samples. The scripts refuse every
+chain except the local chain.
+
+### 6.5 What to show the teacher
 
 1. Run `npm run demo`. It starts and stops its own node.
 2. Point at the permission-trap revert reason: the victim's key is not the owner
@@ -685,7 +742,9 @@ The script refuses every network except the local chain, because
 3. Point at step 5: 1 test ETH arrived, and the transfer still failed.
 4. Point at step 7: the permission holder moved the full balance.
 5. Point at the honeypot step 5: status `1`, but the balance did not move.
-6. Then run the address scanner on a real token:
+6. Run `npm run vanish` and point out that the owner, not the holder, writes
+   and removes the balance.
+7. Then run the address scanner on a real token:
    `node scam-lab/detect.mjs --address 0xdAC17F958D2ee523a2206206994597C13D831ec7`
 
 All of it is testnet or local. No real money is involved.

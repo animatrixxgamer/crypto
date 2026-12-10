@@ -13,7 +13,7 @@ money.
 |---|---|
 | `crypto-lab/wallet/` | Shows the wallet pipeline offline: mnemonic -> key -> address -> sign -> verify |
 | `crypto-lab/token/` | An ERC-20 token, a deploy script for Sepolia or a local chain, and a send script |
-| `crypto-lab/scam-lab/` | Malicious sample contracts, a risk scanner, and a reproduction of the TRON permission trap and the honeypot |
+| `crypto-lab/scam-lab/` | Malicious sample contracts, a risk scanner, and reproductions of the TRON permission trap, the honeypot and the flash-and-vanish trick |
 | `crypto-lab/scripts/` | The one-command demo runner |
 
 The full guide, with every method and troubleshooting, is in
@@ -43,6 +43,7 @@ npm run wallet          # wallet demo, no network
 npm run detect          # risk-scan the sample contracts
 npm run compile         # compile the token, no key needed
 npm run demo            # start the node, run both scam demos, stop the node
+npm run vanish          # local node needed: a balance appears, then vanishes
 ```
 
 `npm run demo` takes about 20 seconds. It needs no key, no faucet and no
@@ -62,6 +63,7 @@ internet after install. It starts its own local node and stops it at the end.
 | Send FUN | `npm run send -- 0xTO 100` | Node or `.env`, deployment |
 | Permission trap | `npm run trap` | Local node |
 | Honeypot | `npm run honeypot` | Local node |
+| Flash and vanish | `npm run vanish` | Local node |
 | Both scam demos | `npm run demo` | Nothing |
 | Test suite | `npm test` | Nothing |
 
