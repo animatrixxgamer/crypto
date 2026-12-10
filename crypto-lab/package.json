@@ -19,7 +19,8 @@
     "vanish": "node scam-lab/vanish/reproduce.mjs",
     "vanish:admin": "node scam-lab/vanish/admin.mjs",
     "demo": "node scripts/demo.mjs",
-    "test": "node wallet/wallet-demo.mjs && node scam-lab/detect.mjs && node token/deploy.mjs --dry-run"
+    "test:detect": "node --test scam-lab/detect.test.mjs",
+    "test": "node wallet/wallet-demo.mjs && node scam-lab/detect.mjs && node token/deploy.mjs --dry-run && npm run test:detect"
   },
   "dependencies": {
     "ethers": "^6.13.4",

@@ -141,7 +141,7 @@ Run every command from `crypto-lab/`.
 |---|---|---|
 | `npm run wallet` | Shows mnemonic, key, address, sign and verify | Nothing |
 | `npm run compile` | Compiles `MyFunToken.sol` | Nothing |
-| `npm test` | Wallet + source scan + compile check | Nothing |
+| `npm test` | Wallet + source scan + compile check + scanner scores | Nothing |
 | `npm run detect` | Scans the sample contracts and `token/` | Nothing |
 | `npm run detect:addr -- 0xTOKEN` | Scores a live token by address | Internet |
 | `npm run deploy` | Deploys FUN to Sepolia | `.env`, test ETH |
@@ -407,13 +407,17 @@ Expected result for the bundled files:
 | File | Score | Label |
 |---|---|---|
 | `Honeypot.sol` | 100/100 | HIGH RISK |
-| `PermissionTrapToken.sol` | 90/100 | HIGH RISK |
+| `PermissionTrapToken.sol` | 60/100 | HIGH RISK |
 | `VanishingToken.sol` | 60/100 | HIGH RISK |
 | `MyFunToken.sol` | 30/100 | SUSPICIOUS |
 
 `MyFunToken.sol` gets a HIGH finding for its owner-only `mint`. That is the
 lesson: a "legit" token can still have deployer powers. The scanner sees
 capability, not intent.
+
+`npm run test:detect` checks that these four scores do not change. It also
+checks that each sample still gets its main findings. CI runs it on every push,
+so a quiet change to a rule or a sample fails the build.
 
 This is a linter, not an audit. It does not read bytecode, permissions or
 liquidity.
@@ -826,6 +830,13 @@ npm test
 1. `wallet/wallet-demo.mjs`
 2. `scam-lab/detect.mjs` in source mode
 3. `token/deploy.mjs --dry-run`
+4. `scam-lab/detect.test.mjs` — the scanner scores
+
+To run only the scanner scores:
+
+```bash
+npm run test:detect
+```
 
 It needs no node, no key and no internet. It does not run the two scam demos;
 use `npm run demo` for those.

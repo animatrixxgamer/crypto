@@ -46,6 +46,9 @@ jobs:
       - name: Run the offline test suite
         run: npm test
 
+      - name: Check the scanner scores
+        run: npm run test:detect
+
       - name: Run the one-command demo
         run: npm run demo
 

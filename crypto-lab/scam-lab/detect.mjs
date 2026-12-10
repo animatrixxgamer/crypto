@@ -191,15 +191,17 @@ function scanSource(source) {
     }
   }
 
-  for (const imp of IMPERSONATION) {
-    if (imp.re.test(source)) {
-      findings.push({
-        id: "IMPERSONATION",
-        severity: "HIGH",
-        why: imp.why + " Compare the contract address to the canonical one before trusting it.",
-        count: 1,
-      });
-    }
+  // One finding for impersonation, even when the name and the symbol both match.
+  const impWhy = IMPERSONATION.filter((imp) => imp.re.test(source)).map((imp) => imp.why);
+  if (impWhy.length) {
+    findings.push({
+      id: "IMPERSONATION",
+      severity: "HIGH",
+      why:
+        impWhy.join(" ") +
+        " Compare the contract address to the canonical one before trusting it.",
+      count: impWhy.length,
+    });
   }
 
   return findings;
