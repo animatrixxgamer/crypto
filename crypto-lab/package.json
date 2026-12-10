@@ -11,6 +11,7 @@
     "compile": "node token/deploy.mjs --dry-run",
     "deploy": "node token/deploy.mjs",
     "local:node": "hardhat node",
+    "local:node:lan": "hardhat node --hostname 0.0.0.0",
     "local:deploy": "node token/deploy.mjs --local",
     "send": "node token/send.mjs",
     "trap": "node scam-lab/permission-trap/reproduce.mjs",

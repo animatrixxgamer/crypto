@@ -143,6 +143,7 @@ Run every command from `crypto-lab/`.
 | `npm run detect:addr -- 0xTOKEN` | Scores a live token by address | Internet |
 | `npm run deploy` | Deploys FUN to Sepolia | `.env`, test ETH |
 | `npm run local:node` | Starts the local chain and keeps it running | Nothing |
+| `npm run local:node:lan` | Starts the local chain on your Wi-Fi (for a phone) | Nothing |
 | `npm run local:deploy` | Deploys FUN to the local chain | Local node |
 | `npm run send -- 0xTO 100` | Sends FUN on Sepolia | `.env`, deployment file |
 | `npm run trap` | Runs the permission trap on the local chain | Local node |
@@ -732,19 +733,54 @@ npm run local:node      # terminal 1
 npm run vanish:admin    # terminal 2
 ```
 
-Open <http://127.0.0.1:8787>.
+Open <http://127.0.0.1:8787>. The panel asks for a password first. It prints the
+password in terminal 2. To choose your own password, set `ADMIN_PASSWORD`:
 
-1. Type the target address, or leave it empty for a random address.
-2. Set the time in seconds, minutes, hours or days. The maximum is 20 days.
-3. Click **Deploy token and flash**.
-4. Import the token address in the wallet.
-5. The balance goes to zero when the timer ends. Or click **Vanish now**.
+```bash
+ADMIN_PASSWORD=mycode npm run vanish:admin
+```
+
+1. Type the password from terminal 2.
+2. Type the target address, or leave it empty for a random address.
+3. Set the time in seconds, minutes, hours or days. The maximum is 20 days.
+4. Click **Deploy token and flash**.
+5. Import the token address in the wallet.
+6. The balance goes to zero when the timer ends. Or click **Vanish now**.
 
 The timer runs inside the panel. Keep the panel and the local node open. If you
 close them, the balance stays on the local chain until you restart the node.
+A new run erases the old balance first.
 
 The panel listens on your own machine only (`127.0.0.1`). It refuses any chain
 that is not `31337`. Nothing is real money.
+
+#### From a phone on the same Wi-Fi
+
+Both the node and the panel must listen on your network. Start them like this:
+
+```bash
+cd crypto-lab
+npm run local:node:lan             # terminal 1, node on 0.0.0.0:8545
+npm run vanish:admin -- --lan      # terminal 2, panel on 0.0.0.0:8787
+```
+
+Terminal 2 prints a `Phone:` address, for example `http://192.168.1.20:8787`.
+Open that address in the phone browser, then type the password.
+
+In the phone wallet, add a network:
+
+| Field | Value |
+|---|---|
+| RPC URL | `http://192.168.1.20:8545` |
+| Chain ID | `31337` |
+| Currency | ETH |
+
+Use the same IP address as the panel. Then import the token address that the
+panel shows. The number appears on the phone.
+
+The phone and the computer must use the same Wi-Fi. Turn off mobile data on the
+phone if the address does not load. Anyone on that Wi-Fi who knows the password
+can open the panel, so use this only at home or in class.
 
 How to see it on your phone:
 
@@ -775,8 +811,8 @@ chain except the local chain.
 5. Point at the honeypot step 5: status `1`, but the balance did not move.
 6. Run `npm run vanish` and point out that the owner, not the holder, writes
    and removes the balance.
-7. Open `npm run vanish:admin` and show that the timer and the erase are two
-   clicks, not a real balance.
+7. Open `npm run vanish:admin`, type the password from the terminal, and show
+   that the timer and the erase are two clicks, not a real balance.
 8. Then run the address scanner on a real token:
    `node scam-lab/detect.mjs --address 0xdAC17F958D2ee523a2206206994597C13D831ec7`
 

@@ -8,18 +8,33 @@
  * The panel deploys VanishingToken, writes a balance to an address, and
  * removes the balance when your timer ends. You can also remove it by hand.
  *
+ * It asks for a password first. The password is ADMIN_PASSWORD, or a random
+ * one that the panel prints at startup.
+ *
+ * To open the panel from a phone on the same Wi-Fi:
+ *   npm run vanish:admin -- --lan
+ * The panel then listens on every network card and prints the address to use.
+ *
  * It is a labelled demo. Tell the person who watches that it is fake, on a
  * local chain, before you start.
  *
  * Refuses every chain except 31337.
  */
 import http from "node:http";
+import os from "node:os";
+import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { ContractFactory, Wallet, NonceManager, isAddress, parseUnits } from "ethers";
 import { RPC, OWNER_KEY, compile, fmt, connectLocal } from "./lib.mjs";
 
+const LAN = process.argv.includes("--lan");
 const PORT = Number(process.env.ADMIN_PORT ?? "8787");
-const HOST = process.env.ADMIN_HOST ?? "127.0.0.1";
+const HOST = process.env.ADMIN_HOST ?? (LAN ? "0.0.0.0" : "127.0.0.1");
 const MAX_SECONDS = 20 * 24 * 60 * 60; // 20 days, under the setTimeout limit
+const COOKIE = "vanish_admin";
+
+// Password: from the environment, or a random 6-digit code for this run.
+const PASSWORD = process.env.ADMIN_PASSWORD ?? String(randomInt(100000, 1000000));
+const SESSION = randomBytes(32).toString("hex");
 
 const { abi, bytecode } = compile();
 const provider = await connectLocal();
@@ -30,6 +45,7 @@ let demo = null; // { contract, address, target, waitSeconds, expiresAt, alive }
 let timer = null;
 
 const log = (s) => console.log(`  ${s}`);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function start({ to, seconds }) {
   const wait = Math.floor(Number(seconds));
@@ -38,6 +54,9 @@ async function start({ to, seconds }) {
   }
   const target = to && String(to).trim() ? String(to).trim() : Wallet.createRandom().address;
   if (!isAddress(target)) throw new Error(`"${target}" is not a wallet address`);
+
+  // A new run must not leave the old token with a balance on the chain.
+  if (demo && demo.alive) await vanish();
 
   const contract = await new ContractFactory(abi, bytecode, owner).deploy();
   await contract.waitForDeployment();
@@ -60,7 +79,6 @@ async function vanish() {
   if (!demo || !demo.alive) throw new Error("nothing to vanish");
   await (await demo.contract.unflash(demo.target)).wait();
   demo.alive = false;
-  demo.vanishAt = Date.now();
   if (timer) {
     clearTimeout(timer);
     timer = null;
@@ -95,31 +113,100 @@ async function state() {
   return out;
 }
 
-function send(res, status, type, body) {
+function send(res, status, type, body, headers = {}) {
   res.writeHead(status, {
     "content-type": type,
     "cache-control": "no-store",
+    ...headers,
   });
   res.end(body);
 }
 
-function readJson(req) {
+function readBody(req) {
   return new Promise((resolve, reject) => {
     let raw = "";
     req.on("data", (c) => {
       raw += c;
       if (raw.length > 10_000) reject(new Error("body too large"));
     });
-    req.on("end", () => {
-      try {
-        resolve(raw ? JSON.parse(raw) : {});
-      } catch {
-        reject(new Error("bad JSON"));
-      }
-    });
+    req.on("end", () => resolve(raw));
     req.on("error", reject);
   });
 }
+
+async function readJson(req) {
+  const raw = await readBody(req);
+  try {
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    throw new Error("bad JSON");
+  }
+}
+
+function cookies(req) {
+  const out = {};
+  for (const part of String(req.headers.cookie ?? "").split(";")) {
+    const i = part.indexOf("=");
+    if (i > 0) out[part.slice(0, i).trim()] = part.slice(i + 1).trim();
+  }
+  return out;
+}
+
+const digest = (s) => createHash("sha256").update(String(s)).digest();
+
+function passwordOk(given) {
+  return timingSafeEqual(digest(given), digest(PASSWORD));
+}
+
+function authed(req) {
+  const token = cookies(req)[COOKIE];
+  if (!token) return false;
+  return timingSafeEqual(digest(token), digest(SESSION));
+}
+
+const LOGIN_PAGE = (error = "") => `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vanish admin — sign in</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, Segoe UI, sans-serif;
+         background: #0b0d12; color: #e8ecf3; }
+  .banner { background: #7a1220; color: #ffe9ec; padding: 10px 18px; font-weight: 700;
+            letter-spacing: .04em; text-align: center; }
+  main { max-width: 420px; margin: 0 auto; padding: 40px 18px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  p.sub { color: #9aa6b8; margin: 0 0 22px; font-size: 15px; }
+  .card { background: #121722; border: 1px solid #222a3a; border-radius: 12px; padding: 18px; }
+  label { display: block; font-size: 13px; color: #9aa6b8; margin-bottom: 6px;
+          text-transform: uppercase; letter-spacing: .06em; }
+  input { width: 100%; padding: 12px; border-radius: 9px; border: 1px solid #2b3550;
+          background: #0d1119; color: #e8ecf3; font-size: 16px; }
+  button { width: 100%; margin-top: 14px; cursor: pointer; border: 0; border-radius: 9px;
+           padding: 12px 18px; font-size: 16px; font-weight: 600; background: #2f6bff; color: white; }
+  .err { color: #ff8b8b; font-size: 14px; margin: 12px 0 0; }
+  .small { font-size: 13px; color: #8b97aa; margin-top: 18px; }
+</style>
+</head>
+<body>
+<div class="banner">DEMO — LOCAL CHAIN ONLY · chain 31337 · fake money</div>
+<main>
+  <h1>Vanish admin panel</h1>
+  <p class="sub">This panel writes a fake balance and erases it. It is a local demo.</p>
+  <form class="card" method="post" action="/login">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" autofocus>
+    <button type="submit">Open panel</button>
+    ${error ? `<p class="err">${error}</p>` : ""}
+  </form>
+  <p class="small">The password is in the terminal where you started the panel.
+     It is not a real account and it protects nothing of value.</p>
+</main>
+</body>
+</html>`;
 
 const PAGE = `<!doctype html>
 <html lang="en">
@@ -244,6 +331,7 @@ function clock(ms) {
 async function post(path, body) {
   const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json" },
                                 body: JSON.stringify(body || {}) });
+  if (r.status === 401) { location.reload(); throw new Error("password needed"); }
   const data = await r.json();
   if (!r.ok) throw new Error(data.error || "request failed");
   return data;
@@ -251,7 +339,9 @@ async function post(path, body) {
 
 async function refresh() {
   try {
-    const s = await fetch("/api/state").then((r) => r.json());
+    const r = await fetch("/api/state");
+    if (r.status === 401) { location.reload(); return; }
+    const s = await r.json();
     last = s;
     $("owner").textContent = s.owner + "  (" + s.rpc + ")";
     if (!s.demo) return;
@@ -303,16 +393,41 @@ setInterval(refresh, 1000);
 
 const server = http.createServer(async (req, res) => {
   try {
-    if (req.method === "GET" && (req.url === "/" || req.url === "/index.html")) {
+    const path = new URL(req.url, "http://localhost").pathname;
+
+    if (path === "/login" && req.method === "GET") {
+      return send(res, 200, "text/html; charset=utf-8", LOGIN_PAGE());
+    }
+
+    if (path === "/login" && req.method === "POST") {
+      const body = new URLSearchParams(await readBody(req));
+      if (!passwordOk(body.get("password") ?? "")) {
+        await sleep(400); // slow down guessing
+        return send(res, 401, "text/html; charset=utf-8", LOGIN_PAGE("Wrong password."));
+      }
+      return send(res, 303, "text/plain", "", {
+        location: "/",
+        "set-cookie": `${COOKIE}=${SESSION}; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400`,
+      });
+    }
+
+    if (!authed(req)) {
+      if (path.startsWith("/api/")) {
+        return send(res, 401, "application/json", JSON.stringify({ error: "password required" }));
+      }
+      return send(res, 200, "text/html; charset=utf-8", LOGIN_PAGE());
+    }
+
+    if (req.method === "GET" && (path === "/" || path === "/index.html")) {
       return send(res, 200, "text/html; charset=utf-8", PAGE);
     }
-    if (req.method === "GET" && req.url === "/api/state") {
+    if (req.method === "GET" && path === "/api/state") {
       return send(res, 200, "application/json", JSON.stringify(await state()));
     }
-    if (req.method === "POST" && req.url === "/api/start") {
+    if (req.method === "POST" && path === "/api/start") {
       return send(res, 200, "application/json", JSON.stringify(await start(await readJson(req))));
     }
-    if (req.method === "POST" && req.url === "/api/vanish") {
+    if (req.method === "POST" && path === "/api/vanish") {
       return send(res, 200, "application/json", JSON.stringify(await vanish()));
     }
     send(res, 404, "text/plain", "not found");
@@ -321,12 +436,27 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+function lanAddresses() {
+  const out = [];
+  for (const list of Object.values(os.networkInterfaces())) {
+    for (const net of list ?? []) {
+      if (net.family === "IPv4" && !net.internal) out.push(net.address);
+    }
+  }
+  return out;
+}
+
 server.listen(PORT, HOST, () => {
   console.log("");
   console.log("─".repeat(72));
   console.log("  DEMO — LOCAL CHAIN ONLY (chain id 31337). Fake money.");
   console.log("  Vanish admin panel is running.");
   console.log(`  Open: http://${HOST === "0.0.0.0" ? "127.0.0.1" : HOST}:${PORT}`);
+  if (HOST === "0.0.0.0") {
+    for (const ip of lanAddresses()) console.log(`  Phone: http://${ip}:${PORT}`);
+    console.log("  Warning: anyone on this Wi-Fi who knows the password can open the panel.");
+  }
+  console.log(`  Password: ${PASSWORD}`);
   console.log(`  Owner: ${ownerAddr}`);
   console.log("  Ctrl+C stops the panel. The chain node keeps running.");
   console.log("─".repeat(72));
