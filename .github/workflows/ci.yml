@@ -59,3 +59,49 @@ jobs:
             exit 1
           fi
           echo "Port 8545 is free. The demo left no node behind."
+
+  page:
+    # The hosting guide points Render and the reader at docs/serve.mjs. This job
+    # fails if that server stops answering, so the guide cannot quietly break.
+    name: docs server (Node 22)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PORT: "3000"
+
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Serve docs/ and check the two answers
+        run: |
+          node docs/serve.mjs > /tmp/serve.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+
+          ready=""
+          for _ in $(seq 1 40); do
+            if curl -fsS --max-time 1 -o /dev/null "http://127.0.0.1:$PORT/"; then ready=1; break; fi
+            sleep 0.5
+          done
+          cat /tmp/serve.log
+          if [ -z "$ready" ]; then
+            echo "::error::docs/serve.mjs did not answer on port $PORT."
+            exit 1
+          fi
+
+          code=$(curl -s -o /tmp/index.html -w '%{http_code}' "http://127.0.0.1:$PORT/")
+          echo "/ -> $code"
+          [ "$code" = "200" ] || { echo "::error::/ did not return 200."; exit 1; }
+          grep -qi '<title>' /tmp/index.html || { echo "::error::/ did not serve the page."; exit 1; }
+
+          missing=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/no-such-file.html")
+          echo "/no-such-file.html -> $missing"
+          [ "$missing" = "404" ] || { echo "::error::a missing file did not return 404."; exit 1; }
+
+          echo "docs server answers 200 for / and 404 for a missing file."
