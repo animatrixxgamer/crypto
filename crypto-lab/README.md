@@ -7,6 +7,9 @@ actually work. Built for a CS student. It runs on your own machine.
 > Every malicious contract is a labelled sample, like a virus sample in a
 > security course. Never show it to another person as real money.
 
+To put a page, the token or a small server on the internet, read
+[../HOSTING.md](../HOSTING.md). The vanish panel stays local.
+
 ## Contents
 
 1. [Setup](#1-setup)
@@ -751,23 +754,27 @@ The timer runs inside the panel. Keep the panel and the local node open. If you
 close them, the balance stays on the local chain until you restart the node.
 A new run erases the old balance first.
 
-The panel listens on your own machine only (`127.0.0.1`). It refuses any chain
-that is not `31337`. Nothing is real money.
+The panel listens on `127.0.0.1` by default. It refuses any chain that is not
+`31337`. Nothing is real money.
 
-#### From a phone on the same Wi-Fi
+#### Use the panel on a phone (same Wi-Fi)
 
-Both the node and the panel must listen on your network. Start them like this:
+The phone must reach both the local node and the panel. Use `--lan` on both:
 
 ```bash
 cd crypto-lab
-npm run local:node:lan             # terminal 1, node on 0.0.0.0:8545
-npm run vanish:admin -- --lan      # terminal 2, panel on 0.0.0.0:8787
+npm run local:node:lan             # terminal 1
+npm run vanish:admin -- --lan      # terminal 2
 ```
 
 Terminal 2 prints a `Phone:` address, for example `http://192.168.1.20:8787`.
-Open that address in the phone browser, then type the password.
 
-In the phone wallet, add a network:
+1. Put the phone and the computer on the same Wi-Fi. Turn off mobile data.
+2. Open the `Phone:` address in the phone browser.
+3. Type the password from terminal 2.
+4. Take the phone wallet address, and type it in the panel as the target address.
+5. Click **Deploy token and flash**.
+6. In the phone wallet, add a network:
 
 | Field | Value |
 |---|---|
@@ -775,25 +782,14 @@ In the phone wallet, add a network:
 | Chain ID | `31337` |
 | Currency | ETH |
 
-Use the same IP address as the panel. Then import the token address that the
-panel shows. The number appears on the phone.
+7. Import the token address that the panel shows, for example `0xAbC...123`.
 
-The phone and the computer must use the same Wi-Fi. Turn off mobile data on the
-phone if the address does not load. Anyone on that Wi-Fi who knows the password
-can open the panel, so use this only at home or in class.
+Use the same IP address for the panel and the RPC URL. The fake balance then
+appears on the phone. It goes to zero when the timer ends.
 
-How to see it on your phone:
-
-1. Start the local node with `npm run local:node`. Keep the terminal open.
-2. Add a network in MetaMask with your computer's LAN IP, for example
-   `http://192.168.1.50:8545`, and chain id `31337`. Both devices must be on the
-   same Wi-Fi.
-3. Import local account #1 into MetaMask. Its key is printed by the node.
-4. Import the token address that the script prints.
-5. Run the script with `--to` and your phone address.
-
-If the phone cannot reach the node, run the demo with no `--to`. It still shows
-both steps on the chain, with a random address.
+If the address does not load, turn on airplane mode and use Wi-Fi only. Anyone
+on that Wi-Fi who knows the password can open the panel. Use this at home or in
+class only.
 
 This is a labelled lesson, not a trick on a person. Tell anyone who watches that
 it is a local demo. Show it to a person as real money and it is fraud.

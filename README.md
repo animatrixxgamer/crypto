@@ -19,6 +19,10 @@ money.
 The full guide, with every method and troubleshooting, is in
 [crypto-lab/README.md](crypto-lab/README.md).
 
+To put a page, the token or a small server on the internet, read
+[HOSTING.md](HOSTING.md). It covers GitHub Pages, Vercel, Render and a Sepolia
+deploy. The vanish panel stays local.
+
 ## Before you start
 
 - Node.js 22 or newer, and npm.
