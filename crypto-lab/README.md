@@ -47,7 +47,7 @@ crypto-lab/
 
 ### What you need
 
-- **Node.js 20 or newer** and npm. Node.js 22 LTS is a good choice.
+- **Node.js 22 or newer** and npm. Hardhat needs Node.js 22 to run its local node. Node.js 22 LTS is a good choice.
 - A terminal.
 - Internet for `npm install`.
 - No account, no wallet and no real money for the local methods.
@@ -769,7 +769,7 @@ use `npm run demo` for those.
 
 ### `npm: command not found`
 
-Install Node.js 20 or newer from <https://nodejs.org>. Then open a new terminal
+Install Node.js 22 or newer from <https://nodejs.org>. Then open a new terminal
 and run `node -v` and `npm -v`.
 
 ### `Cannot find package 'ethers'` or `Cannot find module`

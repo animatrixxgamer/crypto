@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   test:
-    name: test and demo (Node 20)
+    name: test and demo (Node 22)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -33,10 +33,10 @@ jobs:
       - name: Check out the repo
         uses: actions/checkout@v4
 
-      - name: Set up Node.js 20
+      - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
           cache-dependency-path: crypto-lab/package-lock.json
 

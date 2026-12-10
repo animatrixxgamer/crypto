@@ -21,7 +21,7 @@ The full guide, with every method and troubleshooting, is in
 
 ## Before you start
 
-- Node.js 20 or newer, and npm.
+- Node.js 22 or newer, and npm.
 - A terminal.
 - Internet for `npm install`.
 - No wallet and no real money for the local methods.
